@@ -12,6 +12,7 @@ import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.FrameLayout;
+import android.widget.ImageButton;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
@@ -165,7 +166,17 @@ public class PracticeFragment extends Fragment {
                 emptyHistory.setVisibility(sessions.isEmpty() ? View.VISIBLE : View.GONE);
 
                 for (PracticeSession session : sessions) {
-                    TextView item = new TextView(requireContext());
+                    LinearLayout item = new LinearLayout(requireContext());
+                    item.setOrientation(LinearLayout.HORIZONTAL);
+                    item.setGravity(Gravity.CENTER_VERTICAL);
+                    item.setPadding(12, 8, 8, 8);
+
+                    TextView sessionText = new TextView(requireContext());
+                    sessionText.setLayoutParams(new LinearLayout.LayoutParams(
+                            0,
+                            LinearLayout.LayoutParams.WRAP_CONTENT,
+                            1
+                    ));
                     String modeText;
 
                     if ("quick".equals(session.getPracticeMode())) {
@@ -181,11 +192,12 @@ public class PracticeFragment extends Fragment {
                                     ? "已完成"
                                     : "进行中";
 
-                    item.setText(modeText + " · " + statusText);
-                    item.setTextSize(16);
-                    item.setPadding(12, 20, 12, 20);
+                    sessionText.setText(modeText + " · " + statusText);
+                    sessionText.setTextSize(16);
+                    sessionText.setTextColor(Color.rgb(40, 40, 40));
+                    sessionText.setGravity(Gravity.CENTER_VERTICAL);
 
-                    item.setOnClickListener(clicked -> {
+                    sessionText.setOnClickListener(clicked -> {
                         Bundle args = new Bundle();
                         args.putLong("session_id", session.getId());
                         args.putString("practice_mode", session.getPracticeMode());
@@ -204,6 +216,27 @@ public class PracticeFragment extends Fragment {
                                 .commit();
                     });
 
+                    ImageButton deleteButton = new ImageButton(requireContext());
+                    deleteButton.setLayoutParams(new LinearLayout.LayoutParams(dp(48), dp(48)));
+                    deleteButton.setImageResource(R.drawable.ic_delete);
+                    deleteButton.setBackgroundResource(android.R.drawable.list_selector_background);
+                    deleteButton.setContentDescription("删除练习");
+                    deleteButton.setOnClickListener(clicked -> {
+                        new android.app.AlertDialog.Builder(requireContext())
+                                .setTitle("删除练习")
+                                .setMessage("确定要删除这条练习记录吗？")
+                                .setNegativeButton("取消", null)
+                                .setPositiveButton("删除", (dialog, which) -> {
+                                    practiceRepository.deleteSession(
+                                            session.getId(),
+                                            historyButton::performClick
+                                    );
+                                })
+                                .show();
+                    });
+
+                    item.addView(sessionText);
+                    item.addView(deleteButton);
 
                     historyList.addView(item);
                 }
@@ -241,6 +274,10 @@ public class PracticeFragment extends Fragment {
         updateCardStyle(quickCard, "quick".equals(currentMode));
         updateCardStyle(standardCard, "standard".equals(currentMode));
         updateCardStyle(fullInterviewCard, "full_interview".equals(currentMode));
+    }
+
+    private int dp(int value) {
+        return (int) (value * getResources().getDisplayMetrics().density + 0.5f);
     }
 
     private void updateCardStyle(TextView card, boolean selected) {

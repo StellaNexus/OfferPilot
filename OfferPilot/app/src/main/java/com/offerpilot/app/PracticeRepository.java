@@ -111,6 +111,15 @@ public class PracticeRepository {
         });
     }
 
+    public void deleteSession(long sessionId, Runnable callback) {
+        databaseExecutor.execute(() -> {
+            database.practiceMessageDao().deleteBySessionId(sessionId);
+            database.practiceSessionDao().deleteById(sessionId);
+
+            mainHandler.post(callback);
+        });
+    }
+
     public void getSessions(SessionsCallback callback){
         databaseExecutor.execute(()->{
             List<PracticeSession> sessions =database.practiceSessionDao() .getAllByUpdatedTime();

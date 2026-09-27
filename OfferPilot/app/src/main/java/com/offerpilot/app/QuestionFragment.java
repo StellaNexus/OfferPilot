@@ -13,6 +13,7 @@ import android.widget.TextView;
 
 import android.widget.EditText;
 import android.widget.Button;
+import android.widget.ImageButton;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.text.Editable;
@@ -473,9 +474,10 @@ public class QuestionFragment extends Fragment {
             emptyHistory.setVisibility(View.GONE);
 
             for (PracticeSession session : sessions) {
-                TextView item = createHistoryItem(
+                LinearLayout item = createHistoryItem(
                         session,
-                        practiceDrawer
+                        practiceDrawer,
+                        view
                 );
 
                 historyList.addView(item);
@@ -484,11 +486,22 @@ public class QuestionFragment extends Fragment {
     }
 
 
-    private TextView createHistoryItem(
+    private LinearLayout createHistoryItem(
             PracticeSession session,
-            DrawerLayout practiceDrawer) {
+            DrawerLayout practiceDrawer,
+            View rootView) {
 
-        TextView item = new TextView(requireContext());
+        LinearLayout item = new LinearLayout(requireContext());
+        item.setOrientation(LinearLayout.HORIZONTAL);
+        item.setGravity(Gravity.CENTER_VERTICAL);
+        item.setPadding(dp(12), dp(8), dp(8), dp(8));
+
+        TextView sessionText = new TextView(requireContext());
+        sessionText.setLayoutParams(new LinearLayout.LayoutParams(
+                0,
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                1
+        ));
 
         String modeText;
 
@@ -508,17 +521,36 @@ public class QuestionFragment extends Fragment {
             statusText = "进行中";
         }
 
-        item.setText(modeText + " · " + statusText);
-        item.setTextSize(16);
-        item.setTextColor(Color.rgb(40, 40, 40));
-        item.setPadding(12, 20, 12, 20);
-        item.setGravity(Gravity.CENTER_VERTICAL);
-        item.setClickable(true);
-        item.setFocusable(true);
+        sessionText.setText(modeText + " · " + statusText);
+        sessionText.setTextSize(16);
+        sessionText.setTextColor(Color.rgb(40, 40, 40));
+        sessionText.setGravity(Gravity.CENTER_VERTICAL);
 
-        item.setOnClickListener(v -> {
+        sessionText.setOnClickListener(v -> {
             openHistorySession(session, practiceDrawer);
         });
+
+        ImageButton deleteButton = new ImageButton(requireContext());
+        deleteButton.setLayoutParams(new LinearLayout.LayoutParams(dp(48), dp(48)));
+        deleteButton.setImageResource(R.drawable.ic_delete);
+        deleteButton.setBackgroundResource(android.R.drawable.list_selector_background);
+        deleteButton.setContentDescription("删除练习");
+        deleteButton.setOnClickListener(v -> {
+            new android.app.AlertDialog.Builder(requireContext())
+                    .setTitle("删除练习")
+                    .setMessage("确定要删除这条练习记录吗？")
+                    .setNegativeButton("取消", null)
+                    .setPositiveButton("删除", (dialog, which) -> {
+                        practiceRepository.deleteSession(
+                                session.getId(),
+                                () -> loadHistorySessions(rootView, practiceDrawer)
+                        );
+                    })
+                    .show();
+        });
+
+        item.addView(sessionText);
+        item.addView(deleteButton);
 
         return item;
     }
@@ -540,7 +572,6 @@ public class QuestionFragment extends Fragment {
 
         getParentFragmentManager()
                 .beginTransaction()
-                .replace(R.id.fragment_container, historyFragment)
                 .replace(R.id.fragment_container, historyFragment)
                 .commit();
     }

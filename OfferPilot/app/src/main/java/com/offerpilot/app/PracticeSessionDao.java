@@ -23,6 +23,9 @@ public interface PracticeSessionDao {
     @Query("SELECT * FROM practice_sessions WHERE id = :sessionId LIMIT 1")
     PracticeSession getById(long sessionId);
 
+    @Query("DELETE FROM practice_sessions WHERE id = :sessionId")
+    void deleteById(long sessionId);
+
     @Query("UPDATE practice_sessions "
             + "SET currentQuestionIndex = :questionIndex, "
             + "status = :status, "
