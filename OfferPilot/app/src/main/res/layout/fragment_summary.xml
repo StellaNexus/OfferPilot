@@ -62,6 +62,33 @@
             android:text="主要薄弱点：回答完整性不足"
             android:textSize="18sp" />
 
+        <TextView
+            android:id="@+id/text_summary_strengths"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
+            android:lineSpacingExtra="4dp"
+            android:textSize="16sp"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/text_summary_improvements"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:lineSpacingExtra="4dp"
+            android:textSize="16sp"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/text_summary_advice"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:lineSpacingExtra="4dp"
+            android:textSize="16sp"
+            android:visibility="gone" />
+
         <Button
             android:id="@+id/button_back_to_practice"
             android:layout_width="match_parent"

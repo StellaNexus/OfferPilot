@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OfferPilot 技术讲解 · 从出题到评分再到流式</title>
+<style>
+:root{
+  --bg:#f7f7fb; --panel:#ffffff; --ink:#1d1d22; --dim:#5f6270; --line:#e6e6ef;
+  --brand:#5b4bb7; --brand2:#7c6cf0; --ok:#2f9e6a; --warn:#c9761a; --bad:#c0392b;
+  --code-bg:#14141d; --code-ink:#e7e7f2; --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Cascadia Code",monospace;
+}
+html[data-theme="dark"]{
+  --bg:#0f1016; --panel:#171823; --ink:#ececf4; --dim:#a2a5b6; --line:#262838;
+  --brand:#9a8cff; --brand2:#b3a7ff; --ok:#4ecf92; --warn:#f0a04b; --bad:#ff8377;
+  --code-bg:#0a0b11; --code-ink:#e7e7f2;
+}
+*{box-sizing:border-box}
+body{
+  margin:0; background:var(--bg); color:var(--ink);
+  font:16px/1.75 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+a{color:var(--brand); text-decoration:none}
+a:hover{text-decoration:underline}
+#progress{position:fixed; top:0; left:0; height:3px; width:0; background:linear-gradient(90deg,var(--brand),var(--brand2)); z-index:99}
+header.hero{
+  background:radial-gradient(1200px 500px at 8% -10%, rgba(124,108,240,.35), transparent 60%),
+             linear-gradient(140deg,#251f4d,#14121f 60%,#101019);
+  color:#fff; padding:44px 20px 34px;
+}
+.wrap{max-width:900px; margin:0 auto}
+.hero h1{margin:6px 0 10px; font-size:30px; line-height:1.3; letter-spacing:.3px}
+.hero p{margin:0; color:#c9c4ef; font-size:15px}
+.hero .tags{margin-top:18px; display:flex; flex-wrap:wrap; gap:8px}
+.hero .tags span{
+  font-size:12.5px; padding:4px 10px; border-radius:999px;
+  background:rgba(255,255,255,.1); border:1px solid rgba(255,255,255,.18); color:#dcd8ff;
+}
+.bar{position:sticky; top:0; z-index:20; background:color-mix(in srgb, var(--panel) 92%, transparent);
+  border-bottom:1px solid var(--line); backdrop-filter:blur(8px)}
+.bar .wrap{display:flex; align-items:center; gap:10px; padding:8px 20px; overflow-x:auto}
+.bar a{font-size:13px; color:var(--dim); white-space:nowrap; padding:4px 8px; border-radius:8px}
+.bar a:hover{background:var(--line); text-decoration:none; color:var(--ink)}
+.bar .spacer{flex:1}
+.bar button{
+  border:1px solid var(--line); background:var(--panel); color:var(--ink);
+  font-size:13px; padding:5px 10px; border-radius:8px; cursor:pointer;
+}
+main{max-width:900px; margin:0 auto; padding:20px 20px 80px}
+section{margin:34px 0}
+h2{font-size:22px; margin:0 0 6px; letter-spacing:.2px}
+h2 .no{color:var(--brand); font-family:var(--mono); font-size:15px; margin-right:8px}
+.lead{color:var(--dim); margin:0 0 14px; font-size:15px}
+h3{font-size:16.5px; margin:22px 0 8px}
+.card{background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:16px 18px}
+.card + .card{margin-top:12px}
+.grid{display:grid; gap:12px}
+@media(min-width:720px){ .grid.two{grid-template-columns:1fr 1fr} .grid.three{grid-template-columns:repeat(3,1fr)} }
+ul,ol{margin:8px 0; padding-left:22px}
+li{margin:4px 0}
+code{font-family:var(--mono); font-size:.9em; background:color-mix(in srgb, var(--ink) 8%, transparent); padding:1px 5px; border-radius:5px}
+pre{
+  position:relative; margin:12px 0; padding:14px 16px; border-radius:12px; overflow:auto;
+  background:var(--code-bg); color:var(--code-ink); font-family:var(--mono); font-size:13px; line-height:1.65;
+}
+pre code{background:none; padding:0; font-size:1em; color:inherit}
+pre .copy{
+  position:absolute; top:8px; right:8px; font-size:11.5px; padding:3px 8px; cursor:pointer;
+  border-radius:6px; border:1px solid rgba(255,255,255,.22); background:rgba(255,255,255,.08); color:#dcd8ff;
+  opacity:0; transition:opacity .15s;
+}
+pre:hover .copy{opacity:1}
+table{width:100%; border-collapse:collapse; font-size:14px; margin:10px 0; display:block; overflow-x:auto}
+th,td{text-align:left; padding:8px 10px; border-bottom:1px solid var(--line); vertical-align:top}
+th{color:var(--dim); font-weight:600; font-size:13px; white-space:nowrap}
+.pill{display:inline-block; font-size:12px; padding:1px 8px; border-radius:999px; border:1px solid var(--line); color:var(--dim)}
+.pill.ok{color:var(--ok); border-color:color-mix(in srgb,var(--ok) 40%,transparent)}
+.pill.warn{color:var(--warn); border-color:color-mix(in srgb,var(--warn) 40%,transparent)}
+.pill.bad{color:var(--bad); border-color:color-mix(in srgb,var(--bad) 40%,transparent)}
+details{background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:12px 16px; margin:8px 0}
+details[open]{padding-bottom:14px}
+summary{cursor:pointer; font-weight:600; font-size:15px}
+summary::marker{color:var(--brand)}
+.note{border-left:3px solid var(--brand); background:color-mix(in srgb,var(--brand) 8%, transparent); padding:10px 14px; border-radius:0 10px 10px 0; margin:12px 0; font-size:14.5px}
+.note.warn{border-color:var(--warn); background:color-mix(in srgb,var(--warn) 10%, transparent)}
+.flow{display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:12px 0}
+.chip{background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:8px 12px; font-size:13.5px}
+.chip b{color:var(--brand)}
+.arrow{color:var(--dim)}
+.kbd{font-family:var(--mono); font-size:12px; border:1px solid var(--line); border-bottom-width:2px; border-radius:6px; padding:1px 6px}
+footer{color:var(--dim); font-size:13px; text-align:center; padding:30px 20px 50px}
+.top{position:fixed; right:16px; bottom:18px; width:42px; height:42px; border-radius:50%; display:none;
+  align-items:center; justify-content:center; background:var(--brand); color:#fff; border:none; cursor:pointer; font-size:18px}
+.top.show{display:flex}
+@media print{.bar,.top,#progress{display:none} body{background:#fff}}
+</style>
+</head>
+<body>
+<div id="progress"></div>
+
+<header class="hero">
+  <div class="wrap">
+    <div style="font-size:13px;color:#a79dea;letter-spacing:2px">OFFERPILOT · 技术讲解</div>
+    <h1>一个能自己出题、自己评分、还能边写边说的 AI 面试官</h1>
+    <p>从岗位描述到三题面试、到逐字流式的参考答案、到一份能照着改的报告 —— 这页讲清楚它是怎么被拼出来的。</p>
+    <div class="tags">
+      <span>FastAPI</span><span>DeepSeek</span><span>SSE 流式</span><span>SQLite</span>
+      <span>nginx 子路径部署</span><span>Android 原生</span><span>HttpURLConnection</span>
+    </div>
+  </div>
+</header>
+
+<nav class="bar">
+  <div class="wrap">
+    <a href="#why">01 它解决什么</a>
+    <a href="#arch">02 架构</a>
+    <a href="#flow">03 一次练习的全过程</a>
+    <a href="#api">04 后端契约</a>
+    <a href="#stream">05 流式原理</a>
+    <a href="#android">06 Android 端</a>
+    <a href="#deploy">07 部署踩坑</a>
+    <a href="#pitch">08 面试怎么讲</a>
+    <a href="#faq">09 排错</a>
+    <span class="spacer"></span>
+    <button id="themeBtn" title="切换深色/浅色">深色</button>
+  </div>
+</nav>
+
+<main>
+
+<section id="why">
+  <h2><span class="no">01</span>它到底解决什么问题</h2>
+  <p class="lead">面试练不动，通常不是因为题少，而是因为「练完没人告诉你哪里不对」。</p>
+  <div class="grid two">
+    <div class="card">
+      <h3>痛点</h3>
+      <ul>
+        <li>网上的题库是通用题，和你投的岗位没关系，答了也白答。</li>
+        <li>自问自答缺乏反馈：不知道自己答得浅、结构乱、还是答偏了。</li>
+        <li>找同学模拟面试要凑时间，且对方不一定懂你那个方向。</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>做法</h3>
+      <ul>
+        <li><b>以岗定题</b>：把 JD 原文喂给模型，出的题围绕这份 JD 的技术栈与场景。</li>
+        <li><b>逐题打分</b>：准确 / 完整 / 表达三个维度 + 核心问题 + 怎么改 + 参考答案。</li>
+        <li><b>追问到底</b>：答案里露怯的点会被追问，逼你把话说完整。</li>
+        <li><b>收官报告</b>：综合分、薄弱点标签、做得好、需改进、下一步动作。</li>
+      </ul>
+    </div>
+  </div>
+  <div class="note">一句话概括：<b>把「面试教练」拆成可工程化的四步</b>——出题、评分、追问、总结，每一步都是一次结构化的模型调用。</div>
+</section>
+
+<section id="arch">
+  <h2><span class="no">02</span>整体架构：三个部件，两条链路</h2>
+  <p class="lead">同一个后端，同时服务网页版和 Android 端；数据全在服务器，换设备不丢历史。</p>
+  <pre><code>┌─────────────┐        ┌─────────────┐
+│  浏览器网页  │        │  Android App │
+│  (offerpilot │        │  com.offerpilot.app
+│   /static)   │        │  HttpURLConnection
+└──────┬──────┘        └──────┬──────┘
+       │  HTTPS/HTTP + X-API-Token      │
+       └───────────────┬─────────────────┘
+                       ▼
+              ┌──────────────────┐
+              │  nginx :80        │  location ^~ /offerpilot/
+              │  反向代理 + 子路径 │  proxy_pass 127.0.0.1:27181 (不带尾斜杠)
+              └────────┬─────────┘
+                       ▼
+              ┌──────────────────┐        ┌──────────────────┐
+              │ FastAPI (uvicorn) │ ─────▶ │ DeepSeek Chat API │
+              │ 127.0.0.1:27181   │ ◀───── │ 流式 token         │
+              │ root_path=/offerpilot      └──────────────────┘
+              └────────┬─────────┘
+                       ▼
+              ┌──────────────────┐
+              │ SQLite            │
+              │ jobs / sessions / │
+              │ turns / reports   │
+              └──────────────────┘</code></pre>
+  <div class="grid three">
+    <div class="card"><h3>为什么用 SQLite</h3><p style="margin:0;color:var(--dim);font-size:14.5px">单机、单用户量级（自己 + 几个同学），零运维成本，备份就是一个文件。要上多人再换 Postgres 也只改一层。</p></div>
+    <div class="card"><h3>为什么放子路径</h3><p style="margin:0;color:var(--dim);font-size:14.5px">云服务器只放行了 22 / 80 / 443，业务端口直接暴露不可行，所以统一挂在 80 的 <code>/offerpilot/</code> 下。</p></div>
+    <div class="card"><h3>为什么不做登录</h3><p style="margin:0;color:var(--dim);font-size:14.5px">单人自用场景，一个口令头 <code>X-API-Token</code> 已经够；省掉整套用户体系，换来两天内能跑起来。</p></div>
+  </div>
+</section>
+
+<section id="flow">
+  <h2><span class="no">03</span>一次练习，后端到底做了什么</h2>
+  <p class="lead">从点「开始练习」到看见报告，一共四次模型调用，其中评分那次是流式的。</p>
+  <div class="flow">
+    <span class="chip"><b>①</b> 选岗位 + 模式</span><span class="arrow">→</span>
+    <span class="chip"><b>②</b> 出题（3 题）</span><span class="arrow">→</span>
+    <span class="chip"><b>③</b> 逐题作答 · 流式评分</span><span class="arrow">→</span>
+    <span class="chip"><b>④</b> 追问或下一题</span><span class="arrow">→</span>
+    <span class="chip"><b>⑤</b> 生成报告</span>
+  </div>
+
+  <h3>① 建立会话</h3>
+  <pre><code>POST /api/v1/practice/sessions
+{"mode":"quick","job":{"title":"AI 工程师（实习生）","company":"易积股份","description":"&lt;JD 原文&gt;"}}
+
+→ 201 {"id":7,"mode":"quick","total":3,"status":"running",
+        "questions":[{"idx":0,"content":"请说说 RAG 的完整链路…","category":"技术深度"}]}</code></pre>
+  <p>要点：<b>题目一次性生成并落库</b>，之后每一题都是查表出题，而不是每次调用都重新生成 —— 这样同一场练习的题目不会变，也省 token。</p>
+
+  <h3>③ 答题与评分（核心）</h3>
+  <p>评分输出是严格 JSON：</p>
+  <pre><code>{
+  "scores": {"accuracy": 6, "completeness": 5, "expression": 8, "overall": 6.3},
+  "core_issue": "只给了原则，没有结合项目举例",
+  "improvement": "补一个 /jobs 接口的分页与错误码约定",
+  "reference_answer": "先讲资源命名，再讲幂等…",
+  "tag": "技术深度",
+  "follow_up": "那你怎么避免超时导致重复提交？",
+  "next_action": "follow_up"
+}</code></pre>
+  <p><code>next_action</code> 是状态机：<code>follow_up</code> 继续追问 / <code>next_question</code> 换题 / <code>finish</code> 收尾。客户端只按这个字段分支，不需要自己判断进度。</p>
+
+  <h3>⑤ 报告</h3>
+  <p>把整场 turns 汇总，输出综合分、三维均分、薄弱点标签、strengths / improvements / next_steps 和建议。报告同样是 JSON，落库后网页与 App 都直接渲染。</p>
+</section>
+
+<section id="api">
+  <h2><span class="no">04</span>后端契约：一张表看完</h2>
+  <p class="lead">所有接口前缀 <code>/api/v1</code>，鉴权头 <code>X-API-Token</code>，限流 60 次 / 窗口。</p>
+  <table>
+    <thead><tr><th>方法</th><th>路径</th><th>说明</th></tr></thead>
+    <tbody>
+      <tr><td>GET</td><td>/meta</td><td>版本、模型、mock 开关、鉴权状态</td></tr>
+      <tr><td>GET</td><td>/jobs</td><td>岗位列表（id / title / company / description）</td></tr>
+      <tr><td>POST</td><td>/jobs</td><td>新建岗位，201</td></tr>
+      <tr><td>PUT / DELETE</td><td>/jobs/{id}</td><td>改 / 删，删除返回 204</td></tr>
+      <tr><td>POST</td><td>/practice/sessions</td><td>建练习：<code>mode</code> + <code>job_id</code> 或内联 <code>job</code>，只给 mode 会 400</td></tr>
+      <tr><td>GET</td><td>/practice/sessions/{id}</td><td>会话详情（含题目、已答数、均分）</td></tr>
+      <tr><td>POST</td><td>/practice/sessions/{id}/answer</td><td>提交回答，返回评分（非流式）</td></tr>
+      <tr><td>POST</td><td>/practice/sessions/{id}/answer/stream</td><td><b>同一逻辑的 SSE 版</b>，边生成边下发</td></tr>
+      <tr><td>POST</td><td>/practice/sessions/{id}/finish</td><td>收尾生成报告</td></tr>
+      <tr><td>GET</td><td>/practice/sessions/{id}/turns</td><td>逐条问答记录，用于历史回放</td></tr>
+      <tr><td>GET</td><td>/stats</td><td>练习次数、均分、三维均分、薄弱点 TOP</td></tr>
+    </tbody>
+  </table>
+  <div class="note warn">一个真实踩过的契约细节：<code>POST /practice/sessions</code> 只传 <code>{"mode":"quick"}</code> 会返回 <b>400「请选择岗位或粘贴岗位描述」</b>。因为题目必须围绕岗位生成，这是有意为之的强约束，不是 bug。</div>
+</section>
+
+<section id="stream">
+  <h2><span class="no">05</span>流式是怎么做到的</h2>
+  <p class="lead">难点不在「把文本吐出去」，而在于模型输出的是 JSON，要边写边把其中某个字段抠出来给用户看。</p>
+
+  <h3>5.1 事件流契约</h3>
+  <pre><code>event: stage
+data: {"type":"stage","stage":"scoring","message":"面试官正在阅读你的回答"}
+
+event: partial
+data: {"type":"partial","field":"reference_answer","value":"切分上按标题层级…","done":false}
+
+event: result
+data: {"turn_id":8,"scores":{...},"core_issue":"…"}   ← 直接是 AnswerOut，没有外层 data 包装
+
+event: done
+data: {"ok":true}</code></pre>
+
+  <h3>5.2 服务端：增量解析 JSON 字符串</h3>
+  <p>模型在流式返回 JSON 时，<code>reference_answer</code> 是第一个写出来的长字段。做法是：把 token 不断累加进 buffer，每来一段就尝试从 buffer 里「半解析」出该字段当前的字符串值，和上一次不同就下发一条 <code>partial</code>。</p>
+  <pre><code># 简化后的逻辑
+for delta in client.stream_json(purpose="score"):
+    buffer += delta
+    for field, value in extract_strings(buffer, {"reference_answer"}):
+        if value != last_sent:
+            yield sse("partial", {"field": field, "value": value})
+    last_sent = value
+
+score = ScoreResult.model_validate(loads_json(buffer))   # 完整后才落库
+persist(score)</code></pre>
+  <div class="note">关键取舍：<b>只有完整 JSON 能通过校验后才写数据库</b>。流式只影响「看的体验」，不影响「数据的一致性」—— 半截文本永远不进库。</div>
+
+  <h3>5.3 nginx 必须关缓冲</h3>
+  <p>默认 <code>proxy_buffering on</code> 会把 SSE 攒在 nginx 里，用户看到的是一坨一次性出现。所以：</p>
+  <pre><code>location ^~ /offerpilot/ {
+    proxy_pass http://127.0.0.1:27181;   # 注意：没有结尾斜杠
+    proxy_http_version 1.1;
+    proxy_buffering off;
+    proxy_cache off;
+    proxy_read_timeout 600s;
+}</code></pre>
+
+  <h3>5.4 实测数字</h3>
+  <div class="grid three">
+    <div class="card"><h3>首字节</h3><p style="margin:0"><b>0.04s</b><br><span style="color:var(--dim);font-size:14px">stage 事件，用户立刻看到反馈</span></p></div>
+    <div class="card"><h3>首个正文</h3><p style="margin:0"><b>~1.2s</b><br><span style="color:var(--dim);font-size:14px">参考答案开始逐字出现</span></p></div>
+    <div class="card"><h3>完整结果</h3><p style="margin:0"><b>2.03s</b><br><span style="color:var(--dim);font-size:14px">result 事件到达，卡片替换草稿</span></p></div>
+  </div>
+</section>
+
+<section id="android">
+  <h2><span class="no">06</span>Android 端：不引第三方库，手搓 HTTP 与 SSE</h2>
+  <p class="lead">一个能装的 App 才是主交付物。为了少踩依赖的坑，网络层直接 <code>HttpURLConnection</code> + 系统自带 <code>org.json</code>。</p>
+
+  <h3>6.1 页面结构</h3>
+  <table>
+    <thead><tr><th>页面</th><th>职责</th></tr></thead>
+    <tbody>
+      <tr><td>岗位</td><td>拉取岗位库、添加、长按删除、点击设为「当前岗位」</td></tr>
+      <tr><td>练习</td><td>三档模式、开始练习、右上角抽屉看历史（可回放 / 删除）</td></tr>
+      <tr><td>我的</td><td>练习次数、完成数、均分、三维均分、薄弱点 TOP，改服务器 / 口令</td></tr>
+      <tr><td>答题浮层</td><td>逐题提问、流式评分、追问</td></tr>
+      <tr><td>报告浮层</td><td>综合分、三维分、薄弱点、做得好 / 需改进 / 下一步</td></tr>
+    </tbody>
+  </table>
+  <p>浮层统一走 <code>MainActivity.openOverlay(Fragment)</code>：替换 <code>R.id.fragment_container</code> 并压栈，返回栈空了就把内容区切回主界面。没有引入 Navigation 组件。</p>
+
+  <h3>6.2 网络层形状</h3>
+  <pre><code>ApiClient.async(work, callback)      // 4 线程池执行，回调回主线程
+ApiClient.getObject/getArray/postObject/delete
+ApiClient.streamJson(path, body, listener)
+    → onStage(String)
+    → onPartial(field, value)
+    → onResult(JSONObject)
+    → onError(String)</code></pre>
+  <p>线程模型很简单：后台线程读流 → <code>Handler</code> post 回主线程 → Fragment 更新 UI。SSE 解析是按行读，<b>遇到空行才派发</b>（这是 SSE 规范里的消息边界）。</p>
+
+  <h3>6.3 两个真机才发现的坑</h3>
+  <div class="grid two">
+    <div class="card">
+      <h3>坑一：键盘挡住输入框</h3>
+      <p style="margin:0 0 8px;color:var(--dim);font-size:14.5px">Android 15 起强制 edge-to-edge，<code>adjustResize</code> 不再自动让出键盘高度。</p>
+      <pre style="margin:0"><code>val bars = WindowInsetsCompat.toWindowInsetsCompat(
+    insets).getInsets(
+    WindowInsetsCompat.Type.systemBars())
+val ime = ...getInsets(
+    WindowInsetsCompat.Type.ime())
+view.setPadding(bars.left, bars.top,
+    bars.right, max(bars.bottom, ime.bottom))</code></pre>
+      <p style="margin:8px 0 0;font-size:14px">要点是 <b>取 systemBars 与 ime 的较大值</b>，否则键盘收起时底部会多出一条空白。</p>
+    </div>
+    <div class="card">
+      <h3>坑二：流式永远不落地</h3>
+      <p style="margin:0 0 8px;color:var(--dim);font-size:14.5px">服务端 <code>event: result</code> 的 data 直接就是 AnswerOut，客户端却按 <code>{"data": {...}}</code> 去取，于是 <code>optJSONObject("data")</code> 恒为 null，结果被静默丢弃 —— 界面永远停在草稿气泡，还不报错。</p>
+      <pre style="margin:0"><code>JSONObject data = json.optJSONObject("data");
+if (data == null) data = json;   // 两种形状都兼容</code></pre>
+      <p style="margin:8px 0 0;font-size:14px">教训：<b>客户端解析容错 + 服务端契约写死在文档里</b>，否则这种错连日志都不留。</p>
+    </div>
+  </div>
+</section>
+
+<section id="deploy">
+  <h2><span class="no">07</span>部署：一个子路径引出的连环坑</h2>
+  <p class="lead">服务器只放行了 80，所以整个服务必须活在 <code>http://&lt;host&gt;/offerpilot/</code> 之下，这带来三个必改点。</p>
+
+  <h3>7.1 FastAPI 要认识自己的前缀</h3>
+  <pre><code>ROOT_PATH = os.environ.get("OFFERPILOT_ROOT_PATH", "").strip().rstrip("/")
+app = FastAPI(root_path=ROOT_PATH)   # /offerpilot</code></pre>
+
+  <h3>7.2 proxy_pass 结尾千万不能带斜杠</h3>
+  <div class="note warn">
+    <b>错误写法</b>：<code>proxy_pass http://127.0.0.1:27181/;</code>（带斜杠 = 剥掉 <code>/offerpilot</code> 前缀）<br>
+    结果：首页 200，但 <code>/static/app.js</code> 404。原因是被剥前缀后，请求路径和 <code>root_path</code> 对不上，Starlette 的 <code>Mount</code> 不命中。<br>
+    <b>正确写法</b>：<code>proxy_pass http://127.0.0.1:27181;</code>，让上游自己看到完整路径，由 <code>root_path</code> 去剥。
+  </div>
+
+  <h3>7.3 前端资源全改相对路径</h3>
+  <pre><code>&lt;link rel="stylesheet" href="static/style.css"&gt;   &lt;!-- 不是 /static/... --&gt;
+&lt;script src="static/app.js"&gt;&lt;/script&gt;
+// app.js
+var BASE_DIR = location.pathname.replace(/[^/]*$/, "");
+var API_BASE = BASE_DIR + "api/v1";</code></pre>
+
+  <h3>7.4 进程与自启</h3>
+  <pre><code># /etc/systemd/system/offerpilot.service
+ExecStart=/opt/offerpilot/.venv/bin/uvicorn app.main:app \
+  --host 127.0.0.1 --port 27181 --proxy-headers
+Restart=always
+RestartSec=3</code></pre>
+  <p>改完代码只需 <code>systemctl restart offerpilot</code>；数据库在 <code>/opt/offerpilot/data/offerpilot.sqlite3</code>，备份就拷贝这个文件。</p>
+</section>
+
+<section id="pitch">
+  <h2><span class="no">08</span>面试里怎么讲这个项目</h2>
+  <p class="lead">别从「我用了什么框架」讲起，从「你发现了什么问题」讲起。</p>
+
+  <h3>60 秒版本</h3>
+  <div class="card">
+    <p style="margin:0">我自己投实习的时候发现练习题都跟岗位无关，答完也没人告诉我差在哪，就做了一个按 JD 出题的模拟面试工具。<br><br>
+    后端 FastAPI + DeepSeek，一次练习会做四次模型调用：出题、评分、追问、总结，评分输出是强约束 JSON，用 Pydantic 校验后才落库。<br><br>
+    后来发现等评分要十几秒，体验很差，就加了 SSE：服务端边解析模型输出的 JSON、边把参考答案下发，客户端先看到草稿，结果到了再整块替换。为了保证一致性，只有完整 JSON 校验通过才写库，半截文本不进数据库。<br><br>
+    最后打包成 Android App，用 HttpURLConnection 手写 SSE 解析，部署在只有 80 端口可用的云服务器上，整个服务挂在 nginx 子路径下。</p>
+  </div>
+
+  <h3>会被追问的问题（点开看答案）</h3>
+  <details><summary>为什么不用 WebSocket，而用 SSE？</summary><p style="margin-bottom:0">这个场景是单向的：服务端推、客户端只负责显示，SSE 就够。SSE 走普通 HTTP，不需要额外协议升级，nginx、负载均衡、鉴权头全部复用，出错时还能用 curl 直接复现。WebSocket 在这里只会增加复杂度和运维成本。</p></details>
+  <details><summary>流式下如果模型输出到一半断了怎么办？</summary><p style="margin-bottom:0">三个层面：① 客户端 <code>onError</code> 后自动回退到非流式 <code>/answer</code> 接口，用户最多多等一次；② 服务端只有在完整 JSON 能通过 <code>ScoreResult</code> 校验时才 persist，半截结果不会污染数据库；③ 已有一次重试配置，超时 90s。</p></details>
+  <details><summary>为什么不用 Function Calling / 更结构化的输出方式？</summary><p style="margin-bottom:0">评分结果字段固定、嵌套浅，直接在 prompt 里约定 JSON 结构 + Pydantic 校验更简单，也方便做增量解析（Function Calling 的流式参数同样是 JSON 片段，但没有更省事）。如果要做 Agent 式的多工具调用，才会考虑 tool calling。</p></details>
+  <details><summary>评分不准怎么办？</summary><p style="margin-bottom:0">先控制可解释性：三个维度分开打分、强制给「核心问题」和「怎么改」、强制引用参考答案，让分数背后总有具体的话。实测里同一份浅答案给 2 分、补充了取舍之后 7 分，区分度是有的。如果要做系统评估，需要人工标注一批答案做校准集，这在单人项目里还没做，是明确的下一步。</p></details>
+  <details><summary>为什么限流 60 次、为什么用 token 而不是账号体系？</summary><p style="margin-bottom:0">单人自用 + 少量同学试用，一个共享口令足够；限流是防止误触发循环调用把 API 额度打满。真要做多人会给每个用户独立额度、按用户记录用量，这部分设计我写在文档里但没实现。</p></details>
+  <details><summary>数据存储为什么选 SQLite？以后怎么扩？</summary><p style="margin-bottom:0">单机、并发极低、要备份方便，SQLite 是最省事的选择。数据访问已经收在一层里，换 Postgres 主要改连接和少量 SQL 方言；真正的瓶颈会先出现在模型调用而不是数据库上。</p></details>
+  <details><summary>这个项目里最难的地方是什么？</summary><p style="margin-bottom:0">不是模型调用，是部署和端上联调：子路径 + root_path 的剥离规则让我第一次遇到「首页正常、静态资源 404」；流式的 result 事件因为多包了一层 data 被静默丢弃，界面看起来像卡死。这两个都是「没有报错但要靠观察现象反推」的问题，最后都是靠先写最小复现（TestClient、curl -N）定位的。</p></details>
+  <details><summary>如果给你一周，下一步做什么？</summary><p style="margin-bottom:0">① 语音作答 + 语速停顿分析，更接近真面试；② 按岗位生成「高频题库」，跨场次追踪同一薄弱点的变化曲线；③ 评分加人工校准集，量化 MAE；④ 多用户与配额。优先级按「对求职结果的影响 / 实现成本」排。</p></details>
+</section>
+
+<section id="faq">
+  <h2><span class="no">09</span>排错手册</h2>
+  <p class="lead">线上出问题时，按这个顺序看最快。</p>
+  <table>
+    <thead><tr><th>现象</th><th>先看这里</th></tr></thead>
+    <tbody>
+      <tr><td>网页首页 200，样式 / JS 404</td><td>nginx 的 <code>proxy_pass</code> 是否带了结尾斜杠；前端资源是否写成了绝对路径</td></tr>
+      <tr><td>接口 401</td><td><code>X-API-Token</code> 是否带、是否与 <code>.env</code> 里的 <code>OFFERPILOT_TOKEN</code> 一致</td></tr>
+      <tr><td>接口 429</td><td>限流窗口内请求过多，等窗口过去</td></tr>
+      <tr><td>练习建不起来 400</td><td>只传了 <code>mode</code>，没给 <code>job_id</code> 或内联 <code>job</code></td></tr>
+      <tr><td>流式一次性出现 / 卡住不动</td><td><code>proxy_buffering off</code> 是否生效；客户端是否在等 result 而服务端已经发完</td></tr>
+      <tr><td>评分很慢或超时</td><td>看 <code>journalctl -u offerpilot -n 100</code>，确认是模型侧延迟还是网络</td></tr>
+    </tbody>
+  </table>
+  <pre><code># 常用命令
+systemctl status offerpilot
+journalctl -u offerpilot -f
+curl -H "X-API-Token: offerpilot2026" http://127.0.0.1:27181/api/v1/meta
+curl -N -X POST -H "Content-Type: application/json" \
+  -H "X-API-Token: offerpilot2026" \
+  -d '{"content":"测试回答"}' \
+  http://127.0.0.1:27181/api/v1/practice/sessions/1/answer/stream</code></pre>
+</section>
+
+<section id="log">
+  <h2><span class="no">10</span>变更记录</h2>
+  <table>
+    <thead><tr><th>阶段</th><th>做了什么</th></tr></thead>
+    <tbody>
+      <tr><td>后端 v0.1</td><td>岗位 CRUD、练习会话、评分、报告、统计接口；DeepSeek 接入；JSON 校验与落库</td></tr>
+      <tr><td>网页版</td><td>单页应用：岗位 / 练习 / 报告 / 我的；子路径改造（相对资源 + root_path）</td></tr>
+      <tr><td>部署</td><td>腾讯云轻量 2C4G；systemd 常驻；nginx 子路径反代；只走 80 端口</td></tr>
+      <tr><td>流式</td><td>SSE 端点 + 增量 JSON 提取；nginx 关缓冲；实测 result 2.03s</td></tr>
+      <tr><td>Android v1</td><td>三页 + 两个浮层；HttpURLConnection 手写 SSE；edge-to-edge insets；真机走通全流程</td></tr>
+    </tbody>
+  </table>
+</section>
+
+</main>
+
+<button class="top" id="topBtn" title="回到顶部">↑</button>
+<footer>
+  OfferPilot · 技术讲解页 · 单文件 HTML，无外部依赖，可离线打开<br>
+  生成于 2026-12-01
+</footer>
+
+<script>
+(function () {
+  var root = document.documentElement;
+
+  var themeBtn = document.getElementById("themeBtn");
+  function setTheme(mode) {
+    root.setAttribute("data-theme", mode === "dark" ? "dark" : "light");
+    themeBtn.textContent = mode === "dark" ? "浅色" : "深色";
+    try { localStorage.setItem("op-theme", mode); } catch (e) {}
+  }
+  var saved = "light";
+  try { saved = localStorage.getItem("op-theme") || "light"; } catch (e) {}
+  setTheme(saved);
+  themeBtn.addEventListener("click", function () {
+    setTheme(root.getAttribute("data-theme") === "dark" ? "light" : "dark");
+  });
+
+  var bar = document.getElementById("progress");
+  var topBtn = document.getElementById("topBtn");
+  function onScroll() {
+    var h = document.documentElement;
+    var max = h.scrollHeight - h.clientHeight;
+    var ratio = max > 0 ? (h.scrollTop / max) : 0;
+    bar.style.width = (ratio * 100).toFixed(2) + "%";
+    if (h.scrollTop > 600) { topBtn.classList.add("show"); }
+    else { topBtn.classList.remove("show"); }
+  }
+  window.addEventListener("scroll", onScroll, { passive: true });
+  onScroll();
+  topBtn.addEventListener("click", function () {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  });
+
+  document.querySelectorAll("pre").forEach(function (pre) {
+    var btn = document.createElement("button");
+    btn.className = "copy";
+    btn.textContent = "复制";
+    btn.addEventListener("click", function () {
+      var code = pre.querySelector("code");
+      var text = code ? code.innerText : pre.innerText;
+      function done() { btn.textContent = "已复制"; setTimeout(function () { btn.textContent = "复制"; }, 1200); }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done, function () { fallback(text, done); });
+      } else { fallback(text, done); }
+    });
+    pre.appendChild(btn);
+  });
+
+  function fallback(text, done) {
+    var ta = document.createElement("textarea");
+    ta.value = text;
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand("copy"); done(); } catch (e) {}
+    document.body.removeChild(ta);
+  }
+})();
+</script>
+</body>
+</html>

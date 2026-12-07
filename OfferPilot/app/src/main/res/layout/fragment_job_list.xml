@@ -2,29 +2,64 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:gravity="center"
     android:orientation="vertical"
-    android:padding="24dp">
+    android:paddingStart="16dp"
+    android:paddingEnd="16dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="目标岗位"
+            android:textSize="22sp"
+            android:textStyle="bold" />
+
+        <Button
+            android:id="@+id/button_add_job"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="添加岗位" />
+    </LinearLayout>
 
     <TextView
-        android:layout_width="wrap_content"
+        android:id="@+id/text_job_status"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="还没有目标岗位"
-        android:textSize="22sp"
-        android:textStyle="bold" />
+        android:layout_marginTop="4dp"
+        android:text="点击岗位选中，练习时按这个 JD 出题；长按删除"
+        android:textColor="#888888"
+        android:textSize="13sp" />
 
     <TextView
-        android:layout_width="wrap_content"
+        android:id="@+id/text_empty_jobs"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="12dp"
-        android:text="添加一个开始练习"
-        android:textSize="16sp" />
+        android:layout_marginTop="48dp"
+        android:gravity="center"
+        android:text="还没有目标岗位\n点右上角「添加岗位」，把想投的 JD 粘进来"
+        android:textColor="#999999"
+        android:textSize="15sp"
+        android:visibility="gone" />
 
-    <Button
-        android:id="@+id/button_add_job"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="24dp"
-        android:text="添加岗位" />
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_marginTop="8dp"
+        android:layout_weight="1"
+        android:fillViewport="true">
+
+        <LinearLayout
+            android:id="@+id/job_list_container"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical" />
+    </ScrollView>
 
 </LinearLayout>

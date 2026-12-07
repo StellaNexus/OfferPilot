@@ -109,16 +109,30 @@
 
         </com.google.android.material.card.MaterialCardView>
 
+        <TextView
+            android:id="@+id/text_selected_job"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:text="当前岗位：未选择"
+            android:textColor="#C84646"
+            android:textSize="14sp"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/card_practice_modes" />
+
         <EditText
             android:id="@+id/edit_chat_input"
             android:layout_width="0dp"
-            android:layout_height="56dp"
+            android:layout_height="wrap_content"
             android:layout_marginStart="10dp"
             android:layout_marginEnd="8dp"
             android:layout_marginBottom="24dp"
             android:background="@drawable/bg_ai_message"
-            android:hint="回答..."
+            android:hint="选填：想重点练的方向"
             android:inputType="textMultiLine"
+            android:minHeight="56dp"
+            android:maxLines="3"
             android:paddingStart="16dp"
             android:paddingEnd="16dp"
             app:layout_constraintBottom_toBottomOf="parent"
@@ -129,13 +143,12 @@
 
         <Button
             android:id="@+id/button_send_message"
-            android:enabled="false"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginEnd="16dp"
-            android:text="发送"
+            android:text="开始练习"
             android:textColor="#FFFFFF"
-            android:backgroundTint="#BDBDBD"
+            android:backgroundTint="#2196F3"
             app:layout_constraintBottom_toBottomOf="@id/edit_chat_input"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintTop_toTopOf="@id/edit_chat_input"/>
